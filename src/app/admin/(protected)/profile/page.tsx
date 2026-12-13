@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { logout } from "@/app/admin/(protected)/actions";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { GalleryEditor } from "@/components/admin/GalleryEditor";
+import { ProfileEditor } from "@/components/admin/ProfileEditor";
 import { mockData } from "@/lib/mock-data";
 
 export const metadata: Metadata = {
@@ -8,10 +9,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AdminGalleryPage() {
+export default function AdminProfilePage() {
   return (
-    <AdminShell active="gallery">
-      <GalleryEditor photos={mockData.photos} />
+    <AdminShell active="profile" logoutAction={logout}>
+      <ProfileEditor profile={mockData.profile} />
     </AdminShell>
   );
 }

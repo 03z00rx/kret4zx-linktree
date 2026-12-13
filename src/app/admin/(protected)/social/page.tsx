@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { logout } from "@/app/admin/(protected)/actions";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { LinksEditor } from "@/components/admin/LinksEditor";
+import { SocialEditor } from "@/components/admin/SocialEditor";
 import { mockData } from "@/lib/mock-data";
 
 export const metadata: Metadata = {
@@ -8,10 +9,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AdminLinksPage() {
+export default function AdminSocialPage() {
   return (
-    <AdminShell active="links">
-      <LinksEditor links={mockData.links} />
+    <AdminShell active="social" logoutAction={logout}>
+      <SocialEditor socials={mockData.socials} />
     </AdminShell>
   );
 }

@@ -3,9 +3,16 @@ import { Field } from "@/components/admin/Field";
 export type LoginFormProps = {
   action?: (formData: FormData) => void | Promise<void>;
   error?: string | null;
+  pending?: boolean;
+  defaultEmail?: string;
 };
 
-export function LoginForm({ action, error }: LoginFormProps) {
+export function LoginForm({
+  action,
+  error,
+  pending = false,
+  defaultEmail,
+}: LoginFormProps) {
   return (
     <form
       action={action}
@@ -26,6 +33,7 @@ export function LoginForm({ action, error }: LoginFormProps) {
         name="email"
         label="อีเมล"
         type="email"
+        defaultValue={defaultEmail}
         placeholder="name@email.com"
         autoComplete="email"
         required
@@ -52,9 +60,10 @@ export function LoginForm({ action, error }: LoginFormProps) {
 
       <button
         type="submit"
-        className="min-h-[52px] cursor-pointer rounded-[14px] bg-forest text-base font-semibold text-white"
+        disabled={pending}
+        className="min-h-[52px] cursor-pointer rounded-[14px] bg-forest text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
       >
-        เข้าสู่ระบบ
+        {pending ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}
       </button>
     </form>
   );

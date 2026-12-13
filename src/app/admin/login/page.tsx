@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LoginForm } from "@/components/admin/LoginForm";
+import { LoginFormClient } from "@/app/admin/login/LoginFormClient";
 
 export const metadata: Metadata = {
   title: "แก้ไขข้อมูล · Kret4zx",
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function AdminLoginPage() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-gingham px-6 py-10">
-      <LoginForm />
+      <LoginFormClient />
     </main>
   );
 }
