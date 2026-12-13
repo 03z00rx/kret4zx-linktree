@@ -1,6 +1,7 @@
 import { ProfilePage } from "@/components/profile/ProfilePage";
-import { mockData } from "@/lib/mock-data";
+import { getProfileData } from "@/lib/get-profile-data";
 
-export default function Home() {
-  return <ProfilePage data={mockData} />;
+export default async function Home() {
+  const data = await getProfileData();
+  return <ProfilePage data={data} />;
 }
