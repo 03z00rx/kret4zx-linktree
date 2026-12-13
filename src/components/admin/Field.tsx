@@ -1,3 +1,5 @@
+import type { InputHTMLAttributes, Ref } from "react";
+
 export type FieldProps = {
   id: string;
   label: string;
@@ -6,10 +8,15 @@ export type FieldProps = {
   multiline?: boolean;
   rows?: number;
   defaultValue?: string;
+  value?: string;
+  onChange?: (value: string) => void;
+  error?: string | null;
   placeholder?: string;
   type?: string;
+  inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"];
   autoComplete?: string;
   required?: boolean;
+  inputRef?: Ref<HTMLInputElement>;
 };
 
 export function Field({
@@ -20,12 +27,20 @@ export function Field({
   multiline = false,
   rows = 2,
   defaultValue,
+  value,
+  onChange,
+  error,
   placeholder,
   type = "text",
+  inputMode,
   autoComplete,
   required,
+  inputRef,
 }: FieldProps) {
   const inputName = name ?? id;
+  const errorId = error ? `${id}-error` : undefined;
+  const borderClass = error ? "border-danger-line" : "border-sand";
+  const isControlled = value !== undefined;
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -49,23 +64,38 @@ export function Field({
           id={id}
           name={inputName}
           rows={rows}
-          defaultValue={defaultValue}
+          value={isControlled ? value : undefined}
+          defaultValue={isControlled ? undefined : defaultValue}
+          onChange={onChange ? (e) => onChange(e.target.value) : undefined}
           placeholder={placeholder}
           required={required}
-          className="w-full min-w-0 resize-y rounded-xl border border-sand bg-white px-3 py-2.5 text-base text-ink placeholder:text-muted/70"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
+          className={`w-full min-w-0 resize-y rounded-xl border ${borderClass} bg-white px-3 py-2.5 text-base text-ink placeholder:text-muted/70`}
         />
       ) : (
         <input
+          ref={inputRef}
           id={id}
           name={inputName}
           type={type}
-          defaultValue={defaultValue}
+          inputMode={inputMode}
+          value={isControlled ? value : undefined}
+          defaultValue={isControlled ? undefined : defaultValue}
+          onChange={onChange ? (e) => onChange(e.target.value) : undefined}
           placeholder={placeholder}
           autoComplete={autoComplete}
           required={required}
-          className="h-12 w-full min-w-0 rounded-xl border border-sand bg-white px-3.5 text-base text-ink placeholder:text-muted/70"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
+          className={`h-12 w-full min-w-0 rounded-xl border ${borderClass} bg-white px-3.5 text-base text-ink placeholder:text-muted/70`}
         />
       )}
+      {error ? (
+        <p id={errorId} role="alert" className="text-xs text-danger">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -1,25 +1,218 @@
+"use client";
+
 import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import { EditCard } from "@/components/admin/EditCard";
 import { Field } from "@/components/admin/Field";
+import { SaveBar } from "@/components/admin/SaveBar";
+import type { ProfileInput } from "@/lib/admin-types";
+import { resizeImage } from "@/lib/resize-image";
 import type { Profile } from "@/lib/types";
 
-export function ProfileEditor({ profile }: { profile: Profile }) {
+type ProfileFields = {
+  brandName: string;
+  bioTh: string;
+  bioEn: string;
+  bioDeco: string;
+};
+
+type SavedProfile = ProfileFields & {
+  coverUrl: string | null;
+};
+
+export type ProfileEditorProps = {
+  profile: Profile;
+  onSave?: (input: ProfileInput) => Promise<void>;
+};
+
+export function ProfileEditor({ profile, onSave }: ProfileEditorProps) {
+  const [saved, setSaved] = useState<SavedProfile>(() => ({
+    brandName: profile.brandName,
+    bioTh: profile.bioTh,
+    bioEn: profile.bioEn ?? "",
+    bioDeco: profile.bioDeco ?? "",
+    coverUrl: profile.coverUrl,
+  }));
+
+  const [draft, setDraft] = useState<ProfileFields>(() => ({
+    brandName: profile.brandName,
+    bioTh: profile.bioTh,
+    bioEn: profile.bioEn ?? "",
+    bioDeco: profile.bioDeco ?? "",
+  }));
+
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [coverError, setCoverError] = useState<string | null>(null);
+  const [preparingCover, setPreparingCover] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [savedPill, setSavedPill] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const blobUrlsRef = useRef<Set<string>>(new Set());
+  const savedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const urls = blobUrlsRef.current;
+    return () => {
+      for (const url of urls) {
+        URL.revokeObjectURL(url);
+      }
+      urls.clear();
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current);
+      }
+    };
+  }, []);
+
+  const revokeUrl = (url: string | null) => {
+    if (url && blobUrlsRef.current.has(url)) {
+      URL.revokeObjectURL(url);
+      blobUrlsRef.current.delete(url);
+    }
+  };
+
+  const brandNameError =
+    draft.brandName.trim().length === 0 ? "ใส่ชื่อแบรนด์" : null;
+  const bioThError =
+    draft.bioTh.trim().length === 0 ? "ใส่คำแนะนำตัวภาษาไทย" : null;
+  const hasError = Boolean(brandNameError || bioThError);
+
+  const isDirty =
+    draft.brandName !== saved.brandName ||
+    draft.bioTh !== saved.bioTh ||
+    draft.bioEn !== saved.bioEn ||
+    draft.bioDeco !== saved.bioDeco ||
+    coverFile !== null;
+
+  const displayedCover = previewUrl ?? saved.coverUrl;
+
+  const handleCoverPick = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) {
+      return;
+    }
+
+    setPreparingCover(true);
+    setCoverError(null);
+    setSaveError(null);
+
+    try {
+      const resized = await resizeImage(file);
+      const nextUrl = URL.createObjectURL(resized);
+      blobUrlsRef.current.add(nextUrl);
+      revokeUrl(previewUrl);
+      setCoverFile(resized);
+      setPreviewUrl(nextUrl);
+    } catch {
+      setCoverError("อ่านไฟล์รูปนี้ไม่ได้ ลองใช้ไฟล์ JPG หรือ PNG");
+    } finally {
+      setPreparingCover(false);
+    }
+  };
+
+  const handleCancel = () => {
+    revokeUrl(previewUrl);
+    setPreviewUrl(null);
+    setCoverFile(null);
+    setCoverError(null);
+    setSaveError(null);
+    setDraft({
+      brandName: saved.brandName,
+      bioTh: saved.bioTh,
+      bioEn: saved.bioEn,
+      bioDeco: saved.bioDeco,
+    });
+  };
+
+  const handleSave = async () => {
+    if (!isDirty || hasError || saving || preparingCover) {
+      return;
+    }
+
+    const input: ProfileInput = {
+      brandName: draft.brandName.trim(),
+      bioTh: draft.bioTh.trim(),
+      bioEn: draft.bioEn.trim(),
+      bioDeco: draft.bioDeco.trim(),
+      cover: coverFile,
+    };
+
+    setSaving(true);
+    setSaveError(null);
+    setSavedPill(false);
+
+    try {
+      if (onSave) {
+        await onSave(input);
+      }
+
+      const nextCoverUrl = previewUrl ?? saved.coverUrl;
+      if (previewUrl && saved.coverUrl !== previewUrl) {
+        revokeUrl(saved.coverUrl);
+      }
+
+      const nextFields: ProfileFields = {
+        brandName: input.brandName,
+        bioTh: input.bioTh,
+        bioEn: input.bioEn,
+        bioDeco: input.bioDeco,
+      };
+
+      setSaved({ ...nextFields, coverUrl: nextCoverUrl });
+      setDraft(nextFields);
+      setCoverFile(null);
+      setPreviewUrl(null);
+      setCoverError(null);
+
+      setSavedPill(true);
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current);
+      }
+      savedTimerRef.current = window.setTimeout(() => {
+        setSavedPill(false);
+        savedTimerRef.current = null;
+      }, 2500);
+    } catch {
+      setSaveError("บันทึกไม่สำเร็จ ลองอีกครั้ง");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <h2 className="hidden font-hand text-[26px] font-normal text-forest md:block">
         โปรไฟล์
       </h2>
 
-      <EditCard title="โปรไฟล์">
+      <EditCard
+        title="โปรไฟล์"
+        footer={
+          <SaveBar
+            onCancel={handleCancel}
+            onSave={handleSave}
+            canCancel={isDirty}
+            canSave={isDirty && !hasError && !preparingCover}
+            saving={saving}
+            saved={savedPill}
+            error={saveError}
+          />
+        }
+      >
         <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(220px,260px)_1fr]">
           <div className="flex flex-col gap-2.5">
             <h3 className="text-[15px] font-semibold text-ink">รูปปก</h3>
             <div className="relative aspect-[390/462] w-full overflow-hidden rounded-xl bg-sage-light">
-              {profile.coverUrl ? (
+              {displayedCover ? (
                 <Image
-                  src={profile.coverUrl}
+                  src={displayedCover}
                   alt="รูปปกปัจจุบัน"
                   fill
+                  unoptimized={displayedCover.startsWith("blob:")}
                   sizes="(min-width: 768px) 260px, 100vw"
                   className="object-cover"
                   style={{
@@ -41,42 +234,67 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
 
             <label
               htmlFor="profile-cover"
-              className="flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl border border-sand bg-white px-4 text-sm font-semibold text-forest"
+              className={`flex min-h-11 w-full items-center justify-center rounded-xl border border-sand bg-white px-4 text-sm font-semibold text-forest ${
+                saving || preparingCover
+                  ? "cursor-not-allowed opacity-60"
+                  : "cursor-pointer"
+              }`}
             >
-              เปลี่ยนรูป
+              {preparingCover ? "กำลังเตรียมรูป…" : "เปลี่ยนรูป"}
               <input
                 id="profile-cover"
                 type="file"
                 accept="image/*"
+                disabled={saving || preparingCover}
+                onChange={handleCoverPick}
                 className="sr-only"
               />
             </label>
+            {coverError ? (
+              <p role="alert" className="text-xs text-danger">
+                {coverError}
+              </p>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-3">
             <Field
               id="brand-name"
               label="ชื่อแบรนด์"
-              defaultValue={profile.brandName}
+              value={draft.brandName}
+              onChange={(value) =>
+                setDraft((prev) => ({ ...prev, brandName: value }))
+              }
+              error={brandNameError}
             />
             <Field
               id="bio-th"
               label="แนะนำตัว"
               chip="TH"
               multiline
-              defaultValue={profile.bioTh}
+              value={draft.bioTh}
+              onChange={(value) =>
+                setDraft((prev) => ({ ...prev, bioTh: value }))
+              }
+              error={bioThError}
             />
             <Field
               id="bio-en"
               label="แนะนำตัว"
               chip="EN"
               multiline
-              defaultValue={profile.bioEn ?? ""}
+              value={draft.bioEn}
+              onChange={(value) =>
+                setDraft((prev) => ({ ...prev, bioEn: value }))
+              }
             />
             <Field
               id="bio-deco"
               label="บรรทัดตกแต่ง (ใช้ทั้งสองภาษา)"
-              defaultValue={profile.bioDeco ?? ""}
+              value={draft.bioDeco}
+              onChange={(value) =>
+                setDraft((prev) => ({ ...prev, bioDeco: value }))
+              }
             />
           </div>
         </div>
