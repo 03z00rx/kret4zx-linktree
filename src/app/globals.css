@@ -21,6 +21,14 @@
   --color-sage-pale: #B7C49E;
   --color-petal-line: #B9AF90;
   --color-pollen: #D9C77E;
+  --color-divider: #EDE6D4;
+  --color-sage-wash: #E3E9D4;
+  --color-honey-wash: #F1E3C9;
+  --color-honey-ink: #6B4E1E;
+  --color-faint: #A39C86;
+  --color-danger: #8C2F2F;
+  --color-danger-line: #E2C6C6;
+  --color-toggle-off: #CFC8B4;
 }
 
 @theme inline {
