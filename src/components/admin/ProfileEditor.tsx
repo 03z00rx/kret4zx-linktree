@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { EditCard } from "@/components/admin/EditCard";
 import { Field } from "@/components/admin/Field";
 import { SaveBar } from "@/components/admin/SaveBar";
+import { LIMITS } from "@/lib/admin-limits";
 import type { ProfileInput } from "@/lib/admin-types";
 import { resizeImage } from "@/lib/resize-image";
 import type { Profile } from "@/lib/types";
@@ -262,6 +263,7 @@ export function ProfileEditor({ profile, onSave }: ProfileEditorProps) {
               id="brand-name"
               label="ชื่อแบรนด์"
               value={draft.brandName}
+              maxLength={LIMITS.brandName}
               onChange={(value) =>
                 setDraft((prev) => ({ ...prev, brandName: value }))
               }
@@ -273,6 +275,7 @@ export function ProfileEditor({ profile, onSave }: ProfileEditorProps) {
               chip="TH"
               multiline
               value={draft.bioTh}
+              maxLength={LIMITS.bioTh}
               onChange={(value) =>
                 setDraft((prev) => ({ ...prev, bioTh: value }))
               }
@@ -284,6 +287,7 @@ export function ProfileEditor({ profile, onSave }: ProfileEditorProps) {
               chip="EN"
               multiline
               value={draft.bioEn}
+              maxLength={LIMITS.bioEn}
               onChange={(value) =>
                 setDraft((prev) => ({ ...prev, bioEn: value }))
               }
@@ -292,6 +296,7 @@ export function ProfileEditor({ profile, onSave }: ProfileEditorProps) {
               id="bio-deco"
               label="บรรทัดตกแต่ง (ใช้ทั้งสองภาษา)"
               value={draft.bioDeco}
+              maxLength={LIMITS.bioDeco}
               onChange={(value) =>
                 setDraft((prev) => ({ ...prev, bioDeco: value }))
               }

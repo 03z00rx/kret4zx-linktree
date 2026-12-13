@@ -1,62 +1,16 @@
 import { cacheLife, cacheTag } from "next/cache";
+import {
+  mapFeaturedLinkRows,
+  mapGalleryPhotoRows,
+  mapProfileRow,
+  mapSocialRows,
+  type FeaturedLinkRow,
+  type GalleryPhotoRow,
+  type ProfileRow,
+  type SocialLinkRow,
+} from "@/lib/supabase/rows";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type {
-  FeaturedLink,
-  GalleryPhoto,
-  Profile,
-  ProfileData,
-  SocialKind,
-  SocialLink,
-} from "@/lib/types";
-
-type ProfileRow = {
-  brand_name: string;
-  bio_th: string;
-  bio_en: string | null;
-  bio_deco: string | null;
-  cover_url: string | null;
-  cover_focus_x: number;
-  cover_focus_y: number;
-};
-
-type SocialLinkRow = {
-  id: string;
-  kind: string;
-  url: string;
-  position: number;
-  is_visible: boolean;
-};
-
-type FeaturedLinkRow = {
-  id: string;
-  title: string;
-  url: string;
-  image_url: string | null;
-  desc_th: string | null;
-  desc_en: string | null;
-  position: number;
-  is_visible: boolean;
-};
-
-type GalleryPhotoRow = {
-  id: string;
-  image_url: string;
-  caption_th: string | null;
-  caption_en: string | null;
-  position: number;
-};
-
-const SOCIAL_KINDS: ReadonlySet<string> = new Set<SocialKind>([
-  "email",
-  "instagram",
-  "facebook",
-  "tiktok",
-  "x",
-]);
-
-function isSocialKind(value: string): value is SocialKind {
-  return SOCIAL_KINDS.has(value);
-}
+import type { ProfileData } from "@/lib/types";
 
 export async function getProfileData(): Promise<ProfileData> {
   "use cache";
@@ -106,50 +60,10 @@ export async function getProfileData(): Promise<ProfileData> {
     throw new Error("Failed to load gallery_photos from Supabase");
   }
 
-  const profileRow = profileRes.data;
-  const profile: Profile = {
-    brandName: profileRow.brand_name,
-    bioTh: profileRow.bio_th,
-    bioEn: profileRow.bio_en,
-    bioDeco: profileRow.bio_deco,
-    coverUrl: profileRow.cover_url,
-    coverFocusX: profileRow.cover_focus_x,
-    coverFocusY: profileRow.cover_focus_y,
+  return {
+    profile: mapProfileRow(profileRes.data),
+    socials: mapSocialRows(socialsRes.data),
+    links: mapFeaturedLinkRows(linksRes.data),
+    photos: mapGalleryPhotoRows(photosRes.data),
   };
-
-  const socials: SocialLink[] = (socialsRes.data ?? []).flatMap((row) => {
-    if (!isSocialKind(row.kind)) {
-      return [];
-    }
-    return [
-      {
-        id: String(row.id),
-        kind: row.kind,
-        url: row.url,
-        position: row.position,
-        isVisible: row.is_visible,
-      },
-    ];
-  });
-
-  const links: FeaturedLink[] = (linksRes.data ?? []).map((row) => ({
-    id: String(row.id),
-    title: row.title,
-    url: row.url,
-    imageUrl: row.image_url,
-    descTh: row.desc_th,
-    descEn: row.desc_en,
-    position: row.position,
-    isVisible: row.is_visible,
-  }));
-
-  const photos: GalleryPhoto[] = (photosRes.data ?? []).map((row) => ({
-    id: String(row.id),
-    imageUrl: row.image_url,
-    captionTh: row.caption_th,
-    captionEn: row.caption_en,
-    position: row.position,
-  }));
-
-  return { profile, socials, links, photos };
 }

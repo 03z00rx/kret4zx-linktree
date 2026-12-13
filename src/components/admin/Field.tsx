@@ -16,6 +16,7 @@ export type FieldProps = {
   inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"];
   autoComplete?: string;
   required?: boolean;
+  maxLength?: number;
   inputRef?: Ref<HTMLInputElement>;
 };
 
@@ -35,6 +36,7 @@ export function Field({
   inputMode,
   autoComplete,
   required,
+  maxLength,
   inputRef,
 }: FieldProps) {
   const inputName = name ?? id;
@@ -69,6 +71,7 @@ export function Field({
           onChange={onChange ? (e) => onChange(e.target.value) : undefined}
           placeholder={placeholder}
           required={required}
+          maxLength={maxLength}
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
           className={`w-full min-w-0 resize-y rounded-xl border ${borderClass} bg-white px-3 py-2.5 text-base text-ink placeholder:text-muted/70`}
@@ -86,6 +89,7 @@ export function Field({
           placeholder={placeholder}
           autoComplete={autoComplete}
           required={required}
+          maxLength={maxLength}
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
           className={`h-12 w-full min-w-0 rounded-xl border ${borderClass} bg-white px-3.5 text-base text-ink placeholder:text-muted/70`}

@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
 import { logout } from "@/app/admin/(protected)/actions";
+import { saveProfile } from "@/app/admin/(protected)/data-actions";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ProfileEditor } from "@/components/admin/ProfileEditor";
-import { mockData } from "@/lib/mock-data";
+import { getAdminData } from "@/lib/admin-data";
 
 export const metadata: Metadata = {
   title: "แก้ไขข้อมูล · Kret4zx",
   robots: { index: false, follow: false },
 };
 
-export default function AdminProfilePage() {
+export default async function AdminProfilePage() {
+  const data = await getAdminData();
+
   return (
     <AdminShell active="profile" logoutAction={logout}>
-      <ProfileEditor profile={mockData.profile} />
+      <ProfileEditor profile={data.profile} onSave={saveProfile} />
     </AdminShell>
   );
 }

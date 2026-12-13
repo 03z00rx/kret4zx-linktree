@@ -5,6 +5,7 @@ import { EditCard } from "@/components/admin/EditCard";
 import { MoveButtons } from "@/components/admin/MoveButtons";
 import { SaveBar } from "@/components/admin/SaveBar";
 import { Switch } from "@/components/admin/Switch";
+import { LIMITS } from "@/lib/admin-limits";
 import type { SocialInput } from "@/lib/admin-types";
 import type { SocialKind, SocialLink } from "@/lib/types";
 
@@ -275,6 +276,7 @@ export function SocialEditor({ socials, onSave }: SocialEditorProps) {
                       name={inputId}
                       type={meta.type}
                       inputMode={meta.inputMode}
+                      maxLength={LIMITS.url}
                       value={item.url}
                       onChange={(e) => {
                         const value = e.target.value;

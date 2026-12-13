@@ -7,6 +7,7 @@ import { EditCard } from "@/components/admin/EditCard";
 import { Field } from "@/components/admin/Field";
 import { MoveButtons } from "@/components/admin/MoveButtons";
 import { SaveBar } from "@/components/admin/SaveBar";
+import { LIMITS } from "@/lib/admin-limits";
 import type { CaptionInput } from "@/lib/admin-types";
 import { resizeImage } from "@/lib/resize-image";
 import type { GalleryPhoto } from "@/lib/types";
@@ -522,6 +523,7 @@ export function GalleryEditor({
                 label="คำบรรยาย"
                 chip="TH"
                 value={captionDraft.captionTh}
+                maxLength={LIMITS.caption}
                 onChange={(value) =>
                   setCaptionDraft((prev) => ({ ...prev, captionTh: value }))
                 }
@@ -532,6 +534,7 @@ export function GalleryEditor({
                 label="คำบรรยาย"
                 chip="EN"
                 value={captionDraft.captionEn}
+                maxLength={LIMITS.caption}
                 onChange={(value) =>
                   setCaptionDraft((prev) => ({ ...prev, captionEn: value }))
                 }

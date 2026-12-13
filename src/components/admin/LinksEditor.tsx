@@ -8,6 +8,7 @@ import { Field } from "@/components/admin/Field";
 import { MoveButtons } from "@/components/admin/MoveButtons";
 import { SaveBar } from "@/components/admin/SaveBar";
 import { Switch } from "@/components/admin/Switch";
+import { LIMITS } from "@/lib/admin-limits";
 import type { LinkInput } from "@/lib/admin-types";
 import { resizeImage } from "@/lib/resize-image";
 import type { FeaturedLink } from "@/lib/types";
@@ -568,6 +569,7 @@ export function LinksEditor({
                   id={`link-title-${card.id}`}
                   label="ชื่อลิงก์"
                   value={card.draft.title}
+                  maxLength={LIMITS.linkTitle}
                   onChange={(value) =>
                     updateCard(card.id, (c) => ({
                       ...c,
@@ -590,6 +592,7 @@ export function LinksEditor({
                   type="url"
                   inputMode="url"
                   value={card.draft.url}
+                  maxLength={LIMITS.url}
                   onChange={(value) =>
                     updateCard(card.id, (c) => ({
                       ...c,
@@ -604,6 +607,7 @@ export function LinksEditor({
                   label="คำอธิบายสั้นๆ"
                   chip="TH"
                   value={card.draft.descTh}
+                  maxLength={LIMITS.linkDesc}
                   onChange={(value) =>
                     updateCard(card.id, (c) => ({
                       ...c,
@@ -617,6 +621,7 @@ export function LinksEditor({
                   label="คำอธิบายสั้นๆ"
                   chip="EN"
                   value={card.draft.descEn}
+                  maxLength={LIMITS.linkDesc}
                   onChange={(value) =>
                     updateCard(card.id, (c) => ({
                       ...c,
