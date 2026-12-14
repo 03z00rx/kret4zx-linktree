@@ -7,6 +7,7 @@ import {
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ProfileEditor } from "@/components/admin/ProfileEditor";
 import { getAdminData } from "@/lib/admin-data";
+import { previewVersion } from "@/lib/preview-version";
 
 export const metadata: Metadata = {
   title: "แก้ไขข้อมูล · Kret4zx",
@@ -17,7 +18,11 @@ export default async function AdminProfilePage() {
   const data = await getAdminData();
 
   return (
-    <AdminShell active="profile" logoutAction={logout}>
+    <AdminShell
+      active="profile"
+      logoutAction={logout}
+      previewVersion={previewVersion(data)}
+    >
       <ProfileEditor
         profile={data.profile}
         onSave={saveProfile}

@@ -479,7 +479,8 @@ export function LinksEditor({
       ) : null}
 
       <p className="text-[13px] text-muted">
-        รูปในการ์ด: ใช้รูปสี่เหลี่ยมจัตุรัส เช่นโลโก้หรือรูปโปรไฟล์
+        รูปในการ์ด: แตะที่รูปเพื่อเปลี่ยน (ไม่ต้องลบการ์ด) ·
+        ใช้รูปสี่เหลี่ยมจัตุรัส เช่นโลโก้หรือรูปโปรไฟล์
       </p>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -524,6 +525,11 @@ export function LinksEditor({
                     ) : (
                       <span>{card.preparingImage ? "…" : "+ รูป"}</span>
                     )}
+                    <span className="sr-only">
+                      {displayedImage
+                        ? `เปลี่ยนรูปของ ${displayName}`
+                        : `เพิ่มรูปของ ${displayName}`}
+                    </span>
                     <input
                       id={`link-image-${card.id}`}
                       type="file"

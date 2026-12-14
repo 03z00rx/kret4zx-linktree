@@ -10,6 +10,7 @@ import {
 import { AdminShell } from "@/components/admin/AdminShell";
 import { GalleryEditor } from "@/components/admin/GalleryEditor";
 import { getAdminData } from "@/lib/admin-data";
+import { previewVersion } from "@/lib/preview-version";
 
 export const metadata: Metadata = {
   title: "แก้ไขข้อมูล · Kret4zx",
@@ -20,7 +21,11 @@ export default async function AdminGalleryPage() {
   const data = await getAdminData();
 
   return (
-    <AdminShell active="gallery" logoutAction={logout}>
+    <AdminShell
+      active="gallery"
+      logoutAction={logout}
+      previewVersion={previewVersion(data)}
+    >
       <GalleryEditor
         photos={data.photos}
         onAddPhotos={addPhotos}

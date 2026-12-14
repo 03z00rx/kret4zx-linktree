@@ -15,12 +15,14 @@ export type AdminShellProps = {
   active: AdminTab;
   children: ReactNode;
   logoutAction?: () => void | Promise<void>;
+  previewVersion?: string;
 };
 
 export function AdminShell({
   active,
   children,
   logoutAction,
+  previewVersion,
 }: AdminShellProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-cream text-ink">
@@ -134,9 +136,34 @@ export function AdminShell({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[920px] flex-1 px-4 pt-4 pb-10 md:px-7 md:pt-6 md:pb-12">
-        {children}
-      </main>
+      <div className="w-full flex-1 xl:mx-auto xl:flex xl:max-w-[1398px] xl:items-start xl:justify-center xl:gap-6 xl:px-5 xl:pt-6 xl:pb-12">
+        <main className="mx-auto w-full max-w-[920px] px-4 pt-4 pb-10 md:px-7 md:pt-6 md:pb-12 xl:mx-0 xl:min-w-0 xl:flex-1 xl:p-0">
+          {children}
+        </main>
+
+        <aside
+          aria-label="ตัวอย่างหน้าเว็บ"
+          className="hidden xl:sticky xl:top-24 xl:block xl:w-[414px] xl:shrink-0"
+        >
+          <div className="mb-2.5 flex items-baseline justify-between px-1">
+            <h2 className="font-hand text-lg font-normal text-forest">
+              ตัวอย่างหน้าเว็บ
+            </h2>
+            <p className="text-[13px] text-muted">อัปเดตเมื่อกดบันทึก</p>
+          </div>
+          <div className="rounded-[36px] border border-sand-shadow bg-card p-2.5">
+            <div className="overflow-hidden rounded-[28px] border border-divider bg-cream">
+              <iframe
+                key={previewVersion}
+                src="/"
+                title="ตัวอย่างหน้าเว็บ"
+                loading="lazy"
+                className="block h-[min(844px,calc(100dvh-10rem))] w-full border-0"
+              />
+            </div>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }
