@@ -399,7 +399,7 @@ export function GalleryEditor({
             {!isFull && !uploading ? (
               <span className="text-[13px] text-muted">
                 แตะหรือคลิกเพื่อเลือกรูป · เลือกได้หลายรูป ·
-                ระบบย่อขนาดให้อัตโนมัติ
+                ระบบย่อขนาดให้อัตโนมัติ · รูปแนวตั้งหรือจัตุรัส
               </span>
             ) : null}
             <input

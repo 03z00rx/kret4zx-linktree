@@ -265,6 +265,9 @@ export function ProfileEditor({
                 className="sr-only"
               />
             </label>
+            <p className="text-[13px] text-muted">
+              ใช้รูปแนวตั้งดีที่สุด ให้หน้าอยู่ช่วงบนของรูป
+            </p>
             {coverError ? (
               <p role="alert" className="text-xs text-danger">
                 {coverError}

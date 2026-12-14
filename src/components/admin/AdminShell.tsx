@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { TabPendingHint } from "@/components/admin/TabPendingHint";
 
 export type AdminTab = "profile" | "social" | "links" | "gallery";
 
@@ -45,6 +46,7 @@ export function AdminShell({
                 <Link
                   key={tab.id}
                   href={tab.href}
+                  prefetch={false}
                   aria-current={isActive ? "page" : undefined}
                   className={`flex h-10 items-center justify-center gap-2 rounded-[10px] text-sm font-semibold md:min-h-11 md:rounded-xl md:border md:px-4 md:text-[15px] ${
                     isActive
@@ -52,12 +54,7 @@ export function AdminShell({
                       : "text-muted md:border-sand-shadow md:bg-card md:text-ink"
                   }`}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`hidden size-[7px] rounded-full md:inline-block ${
-                      isActive ? "bg-sage-light" : "bg-sand"
-                    }`}
-                  />
+                  <TabPendingHint active={isActive} />
                   {tab.label}
                 </Link>
               );

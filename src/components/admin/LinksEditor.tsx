@@ -478,6 +478,10 @@ export function LinksEditor({
         </p>
       ) : null}
 
+      <p className="text-[13px] text-muted">
+        รูปในการ์ด: ใช้รูปสี่เหลี่ยมจัตุรัส เช่นโลโก้หรือรูปโปรไฟล์
+      </p>
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {cards.map((card, idx) => {
           const displayName = card.draft.title.trim() || "ลิงก์ใหม่";
