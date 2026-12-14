@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { logout } from "@/app/admin/(protected)/actions";
 import {
-  deletePhotoNotYet,
+  addPhotos,
+  deletePhoto,
+  discardUpload,
   reorderPhotos,
   saveCaption,
-  uploadPhotosNotYet,
 } from "@/app/admin/(protected)/data-actions";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { GalleryEditor } from "@/components/admin/GalleryEditor";
@@ -22,10 +23,11 @@ export default async function AdminGalleryPage() {
     <AdminShell active="gallery" logoutAction={logout}>
       <GalleryEditor
         photos={data.photos}
+        onAddPhotos={addPhotos}
         onSaveCaption={saveCaption}
+        onDelete={deletePhoto}
         onReorder={reorderPhotos}
-        onUpload={uploadPhotosNotYet}
-        onDelete={deletePhotoNotYet}
+        onDiscardUpload={discardUpload}
       />
     </AdminShell>
   );

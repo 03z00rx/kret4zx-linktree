@@ -10,6 +10,7 @@ import { SaveBar } from "@/components/admin/SaveBar";
 import { Switch } from "@/components/admin/Switch";
 import { LIMITS } from "@/lib/admin-limits";
 import type { LinkInput } from "@/lib/admin-types";
+import { uploadMedia } from "@/lib/media-upload";
 import { resizeImage } from "@/lib/resize-image";
 import type { FeaturedLink } from "@/lib/types";
 
@@ -92,6 +93,7 @@ export type LinksEditorProps = {
   onSave?: (link: LinkInput) => Promise<{ id: string } | void>;
   onDelete?: (id: string) => Promise<void>;
   onReorder?: (ids: string[]) => Promise<void>;
+  onDiscardUpload?: (path: string) => Promise<void>;
 };
 
 export function LinksEditor({
@@ -99,6 +101,7 @@ export function LinksEditor({
   onSave,
   onDelete,
   onReorder,
+  onDiscardUpload,
 }: LinksEditorProps) {
   const [cards, setCards] = useState<LinkCardState[]>(() =>
     links.map(toCardState),
@@ -270,16 +273,6 @@ export function LinksEditor({
       return;
     }
 
-    const input: LinkInput = {
-      id: target.isNew ? null : target.id,
-      title: target.draft.title.trim(),
-      url: target.draft.url.trim(),
-      descTh: target.draft.descTh.trim(),
-      descEn: target.draft.descEn.trim(),
-      isVisible: target.draft.isVisible,
-      image: target.imageFile,
-    };
-
     updateCard(id, (c) => ({
       ...c,
       saving: true,
@@ -287,7 +280,22 @@ export function LinksEditor({
       savedPill: false,
     }));
 
+    let uploadedPath: string | null = null;
     try {
+      if (onSave && target.imageFile) {
+        uploadedPath = await uploadMedia(target.imageFile, "links");
+      }
+
+      const input: LinkInput = {
+        id: target.isNew ? null : target.id,
+        title: target.draft.title.trim(),
+        url: target.draft.url.trim(),
+        descTh: target.draft.descTh.trim(),
+        descEn: target.draft.descEn.trim(),
+        isVisible: target.draft.isVisible,
+        imagePath: uploadedPath,
+      };
+
       const result = onSave ? await onSave(input) : undefined;
       const finalId =
         target.isNew && result && typeof result.id === "string"
@@ -337,6 +345,9 @@ export function LinksEditor({
       }, 2500);
       savedTimersRef.current.set(finalId, timerId);
     } catch {
+      if (uploadedPath && onDiscardUpload) {
+        await onDiscardUpload(uploadedPath).catch(() => {});
+      }
       updateCard(id, (c) => ({
         ...c,
         saving: false,

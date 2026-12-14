@@ -7,6 +7,7 @@ import { Field } from "@/components/admin/Field";
 import { SaveBar } from "@/components/admin/SaveBar";
 import { LIMITS } from "@/lib/admin-limits";
 import type { ProfileInput } from "@/lib/admin-types";
+import { uploadMedia } from "@/lib/media-upload";
 import { resizeImage } from "@/lib/resize-image";
 import type { Profile } from "@/lib/types";
 
@@ -24,9 +25,14 @@ type SavedProfile = ProfileFields & {
 export type ProfileEditorProps = {
   profile: Profile;
   onSave?: (input: ProfileInput) => Promise<void>;
+  onDiscardUpload?: (path: string) => Promise<void>;
 };
 
-export function ProfileEditor({ profile, onSave }: ProfileEditorProps) {
+export function ProfileEditor({
+  profile,
+  onSave,
+  onDiscardUpload,
+}: ProfileEditorProps) {
   const [saved, setSaved] = useState<SavedProfile>(() => ({
     brandName: profile.brandName,
     bioTh: profile.bioTh,
@@ -134,19 +140,24 @@ export function ProfileEditor({ profile, onSave }: ProfileEditorProps) {
       return;
     }
 
-    const input: ProfileInput = {
-      brandName: draft.brandName.trim(),
-      bioTh: draft.bioTh.trim(),
-      bioEn: draft.bioEn.trim(),
-      bioDeco: draft.bioDeco.trim(),
-      cover: coverFile,
-    };
-
     setSaving(true);
     setSaveError(null);
     setSavedPill(false);
 
+    let uploadedPath: string | null = null;
     try {
+      if (onSave && coverFile) {
+        uploadedPath = await uploadMedia(coverFile, "cover");
+      }
+
+      const input: ProfileInput = {
+        brandName: draft.brandName.trim(),
+        bioTh: draft.bioTh.trim(),
+        bioEn: draft.bioEn.trim(),
+        bioDeco: draft.bioDeco.trim(),
+        coverPath: uploadedPath,
+      };
+
       if (onSave) {
         await onSave(input);
       }
@@ -178,6 +189,9 @@ export function ProfileEditor({ profile, onSave }: ProfileEditorProps) {
         savedTimerRef.current = null;
       }, 2500);
     } catch {
+      if (uploadedPath && onDiscardUpload) {
+        await onDiscardUpload(uploadedPath).catch(() => {});
+      }
       setSaveError("บันทึกไม่สำเร็จ ลองอีกครั้ง");
     } finally {
       setSaving(false);

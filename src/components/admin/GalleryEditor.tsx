@@ -9,6 +9,7 @@ import { MoveButtons } from "@/components/admin/MoveButtons";
 import { SaveBar } from "@/components/admin/SaveBar";
 import { LIMITS } from "@/lib/admin-limits";
 import type { CaptionInput } from "@/lib/admin-types";
+import { uploadMedia } from "@/lib/media-upload";
 import { resizeImage } from "@/lib/resize-image";
 import type { GalleryPhoto } from "@/lib/types";
 
@@ -19,19 +20,21 @@ type ConfirmState =
 export type GalleryEditorProps = {
   photos: GalleryPhoto[];
   selectedId?: string;
-  onUpload?: (files: File[]) => Promise<void>;
+  onAddPhotos?: (paths: string[]) => Promise<GalleryPhoto[]>;
   onSaveCaption?: (id: string, input: CaptionInput) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
   onReorder?: (ids: string[]) => Promise<void>;
+  onDiscardUpload?: (path: string) => Promise<void>;
 };
 
 export function GalleryEditor({
   photos,
   selectedId,
-  onUpload,
+  onAddPhotos,
   onSaveCaption,
   onDelete,
   onReorder,
+  onDiscardUpload,
 }: GalleryEditorProps) {
   const [items, setItems] = useState<GalleryPhoto[]>(() => photos.slice(0, 6));
   const [activeId, setActiveId] = useState<string | null>(() => {
@@ -290,28 +293,43 @@ export function GalleryEditor({
       return;
     }
 
+    const uploadedPaths: string[] = [];
     try {
-      if (onUpload) {
-        await onUpload(resizedFiles);
-      }
+      if (onAddPhotos) {
+        for (const file of resizedFiles) {
+          const path = await uploadMedia(file, "gallery");
+          uploadedPaths.push(path);
+        }
 
-      const added: GalleryPhoto[] = resizedFiles.map((file, idx) => {
-        const previewUrl = URL.createObjectURL(file);
-        blobUrlsRef.current.add(previewUrl);
-        return {
-          id: `new-${crypto.randomUUID()}`,
-          imageUrl: previewUrl,
-          captionTh: null,
-          captionEn: null,
-          position: items.length + idx + 1,
-        };
-      });
+        const added = await onAddPhotos(uploadedPaths);
+        setItems((prev) => [...prev, ...added]);
+        if (added.length > 0) {
+          selectPhoto(added[0]);
+        }
+      } else {
+        const added: GalleryPhoto[] = resizedFiles.map((file, idx) => {
+          const previewUrl = URL.createObjectURL(file);
+          blobUrlsRef.current.add(previewUrl);
+          return {
+            id: `new-${crypto.randomUUID()}`,
+            imageUrl: previewUrl,
+            captionTh: null,
+            captionEn: null,
+            position: items.length + idx + 1,
+          };
+        });
 
-      setItems((prev) => [...prev, ...added]);
-      if (added.length > 0) {
-        selectPhoto(added[0]);
+        setItems((prev) => [...prev, ...added]);
+        if (added.length > 0) {
+          selectPhoto(added[0]);
+        }
       }
     } catch {
+      if (uploadedPaths.length > 0 && onDiscardUpload) {
+        await Promise.all(
+          uploadedPaths.map((path) => onDiscardUpload(path).catch(() => {})),
+        );
+      }
       setListError("บันทึกไม่สำเร็จ ลองอีกครั้ง");
     } finally {
       setUploading(false);

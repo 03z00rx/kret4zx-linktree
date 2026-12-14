@@ -5,7 +5,7 @@ export type ProfileInput = {
   bioTh: string;
   bioEn: string;
   bioDeco: string;
-  cover: File | null;
+  coverPath: string | null;
 };
 
 export type SocialInput = {
@@ -22,7 +22,7 @@ export type LinkInput = {
   descTh: string;
   descEn: string;
   isVisible: boolean;
-  image: File | null;
+  imagePath: string | null;
 };
 
 export type CaptionInput = {

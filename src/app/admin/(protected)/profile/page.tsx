@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { logout } from "@/app/admin/(protected)/actions";
-import { saveProfile } from "@/app/admin/(protected)/data-actions";
+import {
+  discardUpload,
+  saveProfile,
+} from "@/app/admin/(protected)/data-actions";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ProfileEditor } from "@/components/admin/ProfileEditor";
 import { getAdminData } from "@/lib/admin-data";
@@ -15,7 +18,11 @@ export default async function AdminProfilePage() {
 
   return (
     <AdminShell active="profile" logoutAction={logout}>
-      <ProfileEditor profile={data.profile} onSave={saveProfile} />
+      <ProfileEditor
+        profile={data.profile}
+        onSave={saveProfile}
+        onDiscardUpload={discardUpload}
+      />
     </AdminShell>
   );
 }

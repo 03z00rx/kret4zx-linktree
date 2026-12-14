@@ -1,5 +1,6 @@
 "use server";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { LIMITS } from "@/lib/admin-limits";
 import type {
   CaptionInput,
@@ -8,11 +9,18 @@ import type {
   SocialInput,
 } from "@/lib/admin-types";
 import { requireAdmin } from "@/lib/auth";
+import type { MediaFolder } from "@/lib/media-upload";
 import { createSupabaseAuthClient } from "@/lib/supabase/auth-server";
-import { isSocialKind } from "@/lib/supabase/rows";
+import {
+  isSocialKind,
+  mapGalleryPhotoRows,
+  type GalleryPhotoRow,
+} from "@/lib/supabase/rows";
+import type { GalleryPhoto } from "@/lib/types";
 
 const UUID_PATTERN = /^[0-9a-f-]{36}$/i;
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s.]+\.[^@\s]+$/;
+const ANY_MEDIA_PATH_PATTERN = /^(cover|links|gallery)\/[0-9a-f-]{36}\.jpg$/i;
 
 function assertUuid(value: unknown): string {
   if (typeof value !== "string" || !UUID_PATTERN.test(value)) {
@@ -74,14 +82,67 @@ function emptyToNull(value: string): string | null {
   return value.length > 0 ? value : null;
 }
 
+function getPublicMediaPrefix(): string {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, "");
+  if (!base) {
+    throw new Error("Missing storage configuration");
+  }
+  return `${base}/storage/v1/object/public/media/`;
+}
+
+function publicUrlFor(path: string): string {
+  return `${getPublicMediaPrefix()}${path}`;
+}
+
+function assertMediaPath(value: unknown, folder: MediaFolder): string {
+  if (typeof value !== "string") {
+    throw new Error("Invalid media path");
+  }
+  const pattern = new RegExp(`^${folder}/[0-9a-f-]{36}\\.jpg$`, "i");
+  if (!pattern.test(value)) {
+    throw new Error("Invalid media path");
+  }
+  return value;
+}
+
+function assertAnyMediaPath(value: unknown): string {
+  if (typeof value !== "string" || !ANY_MEDIA_PATH_PATTERN.test(value)) {
+    throw new Error("Invalid media path");
+  }
+  return value;
+}
+
+function pathFromPublicUrl(url: string | null): string | null {
+  if (!url) {
+    return null;
+  }
+  const prefix = getPublicMediaPrefix();
+  if (!url.startsWith(prefix)) {
+    return null;
+  }
+  const path = url.slice(prefix.length);
+  return path.length > 0 ? path : null;
+}
+
+async function removeFiles(
+  supabase: SupabaseClient,
+  paths: string[],
+): Promise<void> {
+  const unique = Array.from(new Set(paths.filter((p) => p.length > 0)));
+  if (unique.length === 0) {
+    return;
+  }
+  const { error } = await supabase.storage.from("media").remove(unique);
+  if (error) {
+    console.error("Failed to remove media files");
+  }
+}
+
 export async function saveProfile(input: ProfileInput): Promise<void> {
   await requireAdmin();
 
   if (!input || typeof input !== "object") {
     throw new Error("Invalid profile input");
-  }
-  if (input.cover !== null) {
-    throw new Error("Image upload not available until O10");
   }
 
   const brandName = assertString(
@@ -93,22 +154,50 @@ export async function saveProfile(input: ProfileInput): Promise<void> {
   const bioTh = assertString(input.bioTh, LIMITS.bioTh, true, "bioTh");
   const bioEn = assertString(input.bioEn, LIMITS.bioEn, false, "bioEn");
   const bioDeco = assertString(input.bioDeco, LIMITS.bioDeco, false, "bioDeco");
+  const coverPath =
+    input.coverPath !== null ? assertMediaPath(input.coverPath, "cover") : null;
 
   const supabase = await createSupabaseAuthClient();
+
+  let oldCoverPath: string | null = null;
+  if (coverPath !== null) {
+    const { data: existing, error: readError } = await supabase
+      .from("profile")
+      .select("cover_url")
+      .eq("id", 1)
+      .single();
+    if (readError || !existing) {
+      throw new Error("Failed to load profile");
+    }
+    oldCoverPath = pathFromPublicUrl(
+      typeof existing.cover_url === "string" ? existing.cover_url : null,
+    );
+  }
+
+  const updatePayload: Record<string, string | null> = {
+    brand_name: brandName,
+    bio_th: bioTh,
+    bio_en: emptyToNull(bioEn),
+    bio_deco: emptyToNull(bioDeco),
+    updated_at: new Date().toISOString(),
+  };
+
+  if (coverPath !== null) {
+    updatePayload.cover_url = publicUrlFor(coverPath);
+  }
+
   const { data, error } = await supabase
     .from("profile")
-    .update({
-      brand_name: brandName,
-      bio_th: bioTh,
-      bio_en: emptyToNull(bioEn),
-      bio_deco: emptyToNull(bioDeco),
-      updated_at: new Date().toISOString(),
-    })
+    .update(updatePayload)
     .eq("id", 1)
     .select("id");
 
   if (error || !data || data.length !== 1) {
     throw new Error("Failed to save profile");
+  }
+
+  if (coverPath !== null && oldCoverPath && oldCoverPath !== coverPath) {
+    await removeFiles(supabase, [oldCoverPath]);
   }
 }
 
@@ -179,9 +268,6 @@ export async function saveLink(
   if (!link || typeof link !== "object") {
     throw new Error("Invalid link input");
   }
-  if (link.image !== null) {
-    throw new Error("Image upload not available until O10");
-  }
   if (typeof link.isVisible !== "boolean") {
     throw new Error("Invalid link visibility");
   }
@@ -193,6 +279,8 @@ export async function saveLink(
   );
   const descTh = assertString(link.descTh, LIMITS.linkDesc, false, "descTh");
   const descEn = assertString(link.descEn, LIMITS.linkDesc, false, "descEn");
+  const imagePath =
+    link.imagePath !== null ? assertMediaPath(link.imagePath, "links") : null;
 
   const supabase = await createSupabaseAuthClient();
 
@@ -217,6 +305,7 @@ export async function saveLink(
       .insert({
         title,
         url,
+        image_url: imagePath ? publicUrlFor(imagePath) : null,
         desc_th: emptyToNull(descTh),
         desc_en: emptyToNull(descEn),
         is_visible: link.isVisible,
@@ -233,20 +322,46 @@ export async function saveLink(
   }
 
   const id = assertUuid(link.id);
+
+  let oldImagePath: string | null = null;
+  if (imagePath !== null) {
+    const { data: existing, error: readError } = await supabase
+      .from("featured_links")
+      .select("image_url")
+      .eq("id", id)
+      .single();
+    if (readError || !existing) {
+      throw new Error("Failed to load link");
+    }
+    oldImagePath = pathFromPublicUrl(
+      typeof existing.image_url === "string" ? existing.image_url : null,
+    );
+  }
+
+  const updatePayload: Record<string, string | boolean | null> = {
+    title,
+    url,
+    desc_th: emptyToNull(descTh),
+    desc_en: emptyToNull(descEn),
+    is_visible: link.isVisible,
+  };
+
+  if (imagePath !== null) {
+    updatePayload.image_url = publicUrlFor(imagePath);
+  }
+
   const { data, error } = await supabase
     .from("featured_links")
-    .update({
-      title,
-      url,
-      desc_th: emptyToNull(descTh),
-      desc_en: emptyToNull(descEn),
-      is_visible: link.isVisible,
-    })
+    .update(updatePayload)
     .eq("id", id)
     .select("id");
 
   if (error || !data || data.length !== 1) {
     throw new Error("Failed to update link");
+  }
+
+  if (imagePath !== null && oldImagePath && oldImagePath !== imagePath) {
+    await removeFiles(supabase, [oldImagePath]);
   }
 }
 
@@ -256,6 +371,20 @@ export async function deleteLink(id: string): Promise<void> {
   const validId = assertUuid(id);
   const supabase = await createSupabaseAuthClient();
 
+  const { data: existing, error: readError } = await supabase
+    .from("featured_links")
+    .select("image_url")
+    .eq("id", validId)
+    .single();
+
+  if (readError || !existing) {
+    throw new Error("Failed to load link");
+  }
+
+  const oldImagePath = pathFromPublicUrl(
+    typeof existing.image_url === "string" ? existing.image_url : null,
+  );
+
   const { data, error } = await supabase
     .from("featured_links")
     .delete()
@@ -264,6 +393,10 @@ export async function deleteLink(id: string): Promise<void> {
 
   if (error || !data || data.length !== 1) {
     throw new Error("Failed to delete link");
+  }
+
+  if (oldImagePath) {
+    await removeFiles(supabase, [oldImagePath]);
   }
 }
 
@@ -360,14 +493,122 @@ export async function reorderPhotos(ids: string[]): Promise<void> {
   await reorderTable("gallery_photos", ids);
 }
 
-export async function uploadPhotosNotYet(files: File[]): Promise<void> {
+export async function addPhotos(paths: string[]): Promise<GalleryPhoto[]> {
   await requireAdmin();
-  void files;
-  throw new Error("Not available until O10");
+
+  if (!Array.isArray(paths) || paths.length < 1 || paths.length > 6) {
+    throw new Error("Invalid photo paths");
+  }
+
+  const validPaths = paths.map((path) => assertMediaPath(path, "gallery"));
+  if (new Set(validPaths).size !== validPaths.length) {
+    throw new Error("Duplicate photo paths");
+  }
+
+  const supabase = await createSupabaseAuthClient();
+  const { data: existingRows, error: countError } = await supabase
+    .from("gallery_photos")
+    .select("position")
+    .order("position", { ascending: false });
+
+  if (countError || !existingRows) {
+    await removeFiles(supabase, validPaths);
+    throw new Error("Failed to load gallery");
+  }
+
+  if (existingRows.length + validPaths.length > 6) {
+    await removeFiles(supabase, validPaths);
+    throw new Error("Gallery limit exceeded");
+  }
+
+  const maxPos =
+    existingRows.length > 0 && typeof existingRows[0].position === "number"
+      ? existingRows[0].position
+      : 0;
+
+  const insertPayload = validPaths.map((path, idx) => ({
+    image_url: publicUrlFor(path),
+    caption_th: null,
+    caption_en: null,
+    position: maxPos + idx + 1,
+  }));
+
+  const { data: inserted, error: insertError } = await supabase
+    .from("gallery_photos")
+    .insert(insertPayload)
+    .select("id, image_url, caption_th, caption_en, position")
+    .overrideTypes<GalleryPhotoRow[], { merge: false }>();
+
+  if (insertError || !inserted) {
+    await removeFiles(supabase, validPaths);
+    throw new Error("Failed to insert photos");
+  }
+
+  return mapGalleryPhotoRows(inserted);
 }
 
-export async function deletePhotoNotYet(id: string): Promise<void> {
+export async function deletePhoto(id: string): Promise<void> {
   await requireAdmin();
-  void id;
-  throw new Error("Not available until O10");
+
+  const validId = assertUuid(id);
+  const supabase = await createSupabaseAuthClient();
+
+  const { data: existing, error: readError } = await supabase
+    .from("gallery_photos")
+    .select("image_url")
+    .eq("id", validId)
+    .single();
+
+  if (readError || !existing) {
+    throw new Error("Failed to load photo");
+  }
+
+  const oldImagePath = pathFromPublicUrl(
+    typeof existing.image_url === "string" ? existing.image_url : null,
+  );
+
+  const { data, error } = await supabase
+    .from("gallery_photos")
+    .delete()
+    .eq("id", validId)
+    .select("id");
+
+  if (error || !data || data.length !== 1) {
+    throw new Error("Failed to delete photo");
+  }
+
+  if (oldImagePath) {
+    await removeFiles(supabase, [oldImagePath]);
+  }
+}
+
+export async function discardUpload(path: string): Promise<void> {
+  await requireAdmin();
+
+  try {
+    const validPath = assertAnyMediaPath(path);
+    const url = publicUrlFor(validPath);
+    const supabase = await createSupabaseAuthClient();
+
+    const [profileRes, linksRes, photosRes] = await Promise.all([
+      supabase.from("profile").select("id").eq("cover_url", url).limit(1),
+      supabase.from("featured_links").select("id").eq("image_url", url).limit(1),
+      supabase.from("gallery_photos").select("id").eq("image_url", url).limit(1),
+    ]);
+
+    if (profileRes.error || linksRes.error || photosRes.error) {
+      return;
+    }
+
+    const inUse =
+      (profileRes.data?.length ?? 0) > 0 ||
+      (linksRes.data?.length ?? 0) > 0 ||
+      (photosRes.data?.length ?? 0) > 0;
+
+    if (!inUse) {
+      await removeFiles(supabase, [validPath]);
+    }
+  } catch {
+    // Swallowed intentionally after requireAdmin.
+  }
 }

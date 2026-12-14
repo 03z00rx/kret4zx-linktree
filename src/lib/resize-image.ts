@@ -44,6 +44,8 @@ export async function resizeImage(
       throw new Error("Canvas context unavailable");
     }
 
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, targetW, targetH);
     ctx.drawImage(bitmap, 0, 0, targetW, targetH);
 
     const blob = await new Promise<Blob | null>((resolve) => {

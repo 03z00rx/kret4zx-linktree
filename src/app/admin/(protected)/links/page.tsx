@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { logout } from "@/app/admin/(protected)/actions";
 import {
   deleteLink,
+  discardUpload,
   reorderLinks,
   saveLink,
 } from "@/app/admin/(protected)/data-actions";
@@ -24,6 +25,7 @@ export default async function AdminLinksPage() {
         onSave={saveLink}
         onDelete={deleteLink}
         onReorder={reorderLinks}
+        onDiscardUpload={discardUpload}
       />
     </AdminShell>
   );
