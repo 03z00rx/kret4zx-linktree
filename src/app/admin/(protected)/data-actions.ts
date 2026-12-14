@@ -1,6 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { updateTag } from "next/cache";
 import { LIMITS } from "@/lib/admin-limits";
 import type {
   CaptionInput,
@@ -138,6 +139,10 @@ async function removeFiles(
   }
 }
 
+function refreshPublicPage(): void {
+  updateTag("profile");
+}
+
 export async function saveProfile(input: ProfileInput): Promise<void> {
   await requireAdmin();
 
@@ -195,6 +200,8 @@ export async function saveProfile(input: ProfileInput): Promise<void> {
   if (error || !data || data.length !== 1) {
     throw new Error("Failed to save profile");
   }
+
+  refreshPublicPage();
 
   if (coverPath !== null && oldCoverPath && oldCoverPath !== coverPath) {
     await removeFiles(supabase, [oldCoverPath]);
@@ -258,6 +265,8 @@ export async function saveSocials(rows: SocialInput[]): Promise<void> {
   if (error || !data || data.length !== 5) {
     throw new Error("Failed to save socials");
   }
+
+  refreshPublicPage();
 }
 
 export async function saveLink(
@@ -318,6 +327,7 @@ export async function saveLink(
       throw new Error("Failed to insert link");
     }
 
+    refreshPublicPage();
     return { id: String(inserted.id) };
   }
 
@@ -360,6 +370,8 @@ export async function saveLink(
     throw new Error("Failed to update link");
   }
 
+  refreshPublicPage();
+
   if (imagePath !== null && oldImagePath && oldImagePath !== imagePath) {
     await removeFiles(supabase, [oldImagePath]);
   }
@@ -394,6 +406,8 @@ export async function deleteLink(id: string): Promise<void> {
   if (error || !data || data.length !== 1) {
     throw new Error("Failed to delete link");
   }
+
+  refreshPublicPage();
 
   if (oldImagePath) {
     await removeFiles(supabase, [oldImagePath]);
@@ -447,6 +461,7 @@ async function reorderTable(
 export async function reorderLinks(ids: string[]): Promise<void> {
   await requireAdmin();
   await reorderTable("featured_links", ids);
+  refreshPublicPage();
 }
 
 export async function saveCaption(
@@ -486,11 +501,14 @@ export async function saveCaption(
   if (error || !data || data.length !== 1) {
     throw new Error("Failed to save caption");
   }
+
+  refreshPublicPage();
 }
 
 export async function reorderPhotos(ids: string[]): Promise<void> {
   await requireAdmin();
   await reorderTable("gallery_photos", ids);
+  refreshPublicPage();
 }
 
 export async function addPhotos(paths: string[]): Promise<GalleryPhoto[]> {
@@ -544,6 +562,7 @@ export async function addPhotos(paths: string[]): Promise<GalleryPhoto[]> {
     throw new Error("Failed to insert photos");
   }
 
+  refreshPublicPage();
   return mapGalleryPhotoRows(inserted);
 }
 
@@ -576,6 +595,8 @@ export async function deletePhoto(id: string): Promise<void> {
   if (error || !data || data.length !== 1) {
     throw new Error("Failed to delete photo");
   }
+
+  refreshPublicPage();
 
   if (oldImagePath) {
     await removeFiles(supabase, [oldImagePath]);
